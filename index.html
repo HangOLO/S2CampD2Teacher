@@ -1,0 +1,801 @@
+﻿<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>S2CampD2Teacher</title>
+    <style>
+        :root {
+            --stage-bg: #050607;
+            --dialogue-bg: rgba(8, 11, 18, 0.86);
+            --dialogue-border: rgba(220, 228, 255, 0.42);
+            --dialogue-highlight: #f4cc68;
+            --button-bg: rgba(10, 15, 24, 0.86);
+            --button-hover: rgba(43, 88, 139, 0.92);
+            --error: #ff7f7f;
+            --name-bg: rgba(26, 74, 129, 0.94);
+            --name-border: rgba(140, 195, 255, 0.62);
+            --text-main: #f6f7fb;
+            --text-muted: rgba(246, 247, 251, 0.72);
+            --shadow-strong: 0 18px 45px rgba(0, 0, 0, 0.52);
+            --phone-max-width: 430px;
+            --phone-max-height: 932px;
+            --dialogue-radius: 14px;
+            --dialogue-font: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: #000;
+            color: var(--text-main);
+            font-family: var(--dialogue-font);
+        }
+
+        body {
+            display: grid;
+            place-items: center;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button,
+        input,
+        textarea,
+        select {
+            font: inherit;
+        }
+
+        .phone-shell {
+            width: min(100vw, var(--phone-max-width));
+            height: min(100svh, var(--phone-max-height));
+            min-height: 100svh;
+            position: relative;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 50% 10%, rgba(84, 107, 139, 0.16), transparent 44%),
+                var(--stage-bg);
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .scene-image {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            object-position: center;
+            filter: saturate(1.03) contrast(1.02);
+        }
+
+        .image-fallback {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            padding: 28px;
+            color: rgba(255, 255, 255, 0.38);
+            text-align: center;
+            line-height: 1.7;
+            background:
+                linear-gradient(135deg, rgba(44, 52, 65, 0.92), rgba(9, 11, 16, 0.98)),
+                var(--stage-bg);
+        }
+
+        .image-fallback[hidden] {
+            display: none;
+        }
+
+        .vignette {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background:
+                linear-gradient(to bottom, rgba(0, 0, 0, 0.14), transparent 36%, rgba(0, 0, 0, 0.42)),
+                radial-gradient(circle at center, transparent 58%, rgba(0, 0, 0, 0.48));
+        }
+
+        .dialogue-wrap {
+            position: absolute;
+            left: max(14px, env(safe-area-inset-left));
+            right: max(14px, env(safe-area-inset-right));
+            bottom: max(16px, env(safe-area-inset-bottom));
+            opacity: 0;
+            transform: translateY(16px);
+            transition:
+                opacity 180ms ease,
+                transform 180ms ease;
+            pointer-events: none;
+        }
+
+        .dialogue-wrap.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .action-menu,
+        .password-panel {
+            position: absolute;
+            left: max(20px, env(safe-area-inset-left));
+            right: max(20px, env(safe-area-inset-right));
+            bottom: max(42px, env(safe-area-inset-bottom));
+            display: grid;
+            gap: 12px;
+            opacity: 0;
+            transform: translateY(14px);
+            visibility: hidden;
+            transition:
+                opacity 180ms ease,
+                transform 180ms ease,
+                visibility 180ms ease;
+            pointer-events: none;
+        }
+
+        .action-menu.is-visible,
+        .password-panel.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .action-button,
+        .password-submit {
+            min-height: 50px;
+            display: grid;
+            place-items: center;
+            width: 100%;
+            padding: 13px 16px;
+            color: var(--text-main);
+            font-size: clamp(17px, 4.8vw, 21px);
+            font-weight: 800;
+            letter-spacing: 0;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.78);
+            background:
+                linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent),
+                var(--button-bg);
+            border: 2px solid rgba(220, 228, 255, 0.46);
+            border-radius: 12px;
+            box-shadow: var(--shadow-strong);
+            cursor: pointer;
+        }
+
+        .action-button:active,
+        .password-submit:active {
+            transform: translateY(1px);
+            background: var(--button-hover);
+        }
+
+        .password-panel {
+            padding: 18px;
+            color: var(--text-main);
+            background:
+                linear-gradient(180deg, rgba(28, 36, 50, 0.7), rgba(7, 9, 15, 0.8)),
+                var(--dialogue-bg);
+            border: 2px solid var(--dialogue-border);
+            border-radius: var(--dialogue-radius);
+            box-shadow: var(--shadow-strong);
+            backdrop-filter: blur(8px);
+        }
+
+        .password-label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        .password-input {
+            width: 100%;
+            min-height: 48px;
+            padding: 10px 12px;
+            color: var(--text-main);
+            font-size: 18px;
+            font-weight: 700;
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(220, 228, 255, 0.34);
+            border-radius: 10px;
+            outline: none;
+        }
+
+        .password-input:focus {
+            border-color: var(--dialogue-highlight);
+        }
+
+        .password-submit {
+            margin-top: 12px;
+        }
+
+        .password-error {
+            min-height: 18px;
+            margin: 8px 2px 0;
+            color: var(--error);
+            font-size: 14px;
+            font-weight: 800;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.72);
+        }
+
+        .speaker-tag {
+            display: inline-flex;
+            align-items: center;
+            max-width: min(78%, 280px);
+            min-height: 34px;
+            margin-left: 12px;
+            padding: 6px 14px 7px;
+            color: #fff;
+            font-size: clamp(15px, 4vw, 18px);
+            font-weight: 800;
+            line-height: 1.1;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.72);
+            background: linear-gradient(180deg, rgba(42, 105, 171, 0.98), var(--name-bg));
+            border: 1px solid var(--name-border);
+            border-bottom: 0;
+            border-radius: 10px 10px 0 0;
+            box-shadow: var(--shadow-strong);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .dialogue-box {
+            height: min(30svh, 280px);
+            max-height: min(30svh, 280px);
+            display: flex;
+            flex-direction: column;
+            padding: 18px 18px 15px;
+            position: relative;
+            background:
+                linear-gradient(180deg, rgba(28, 36, 50, 0.62), rgba(7, 9, 15, 0.76)),
+                var(--dialogue-bg);
+            border: 2px solid var(--dialogue-border);
+            border-radius: var(--dialogue-radius);
+            box-shadow: var(--shadow-strong);
+            backdrop-filter: blur(8px);
+        }
+
+        .dialogue-box::before {
+            content: "";
+            position: absolute;
+            inset: 5px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: calc(var(--dialogue-radius) - 5px);
+            pointer-events: none;
+        }
+
+        .dialogue-text {
+            min-height: 0;
+            flex: 1;
+            padding-right: 4px;
+            color: var(--text-main);
+            font-size: clamp(18px, 5.1vw, 23px);
+            font-weight: 650;
+            line-height: 1.62;
+            letter-spacing: 0;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.78);
+            overflow-wrap: anywhere;
+            overflow: hidden;
+        }
+
+        .dialogue-footer {
+            min-height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 8px;
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .progress {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .next-indicator {
+            width: 24px;
+            height: 24px;
+            display: grid;
+            place-items: center;
+            color: var(--dialogue-highlight);
+            font-size: 22px;
+            opacity: 0;
+            transform: translateY(-2px);
+            transition: opacity 120ms ease;
+        }
+
+        .next-indicator.is-visible {
+            opacity: 1;
+            animation: arrow-bounce 1200ms ease-in-out infinite;
+        }
+
+        @keyframes arrow-bounce {
+            0%,
+            100% {
+                transform: translateY(-2px);
+            }
+
+            50% {
+                transform: translateY(4px);
+            }
+        }
+
+        @media (min-width: 560px) {
+            .phone-shell {
+                min-height: min(100svh, var(--phone-max-height));
+                border: 1px solid rgba(255, 255, 255, 0.16);
+                border-radius: 28px;
+                box-shadow:
+                    0 24px 80px rgba(0, 0, 0, 0.72),
+                    0 0 0 8px rgba(255, 255, 255, 0.03);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .dialogue-wrap,
+            .next-indicator,
+            .action-menu,
+            .password-panel {
+                transition: none;
+                animation: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main id="phoneShell" class="phone-shell" aria-live="polite">
+        <div id="imageFallback" class="image-fallback" hidden>
+            圖片未載入。請把角色圖片放到 assets/Teacher photo.png，或修改 DIALOGUE_CONFIG.imageSrc。
+        </div>
+        <img id="sceneImage" class="scene-image" alt="">
+        <div class="vignette" aria-hidden="true"></div>
+
+        <nav id="actionMenu" class="action-menu" aria-label="角色互動選項">
+            <button id="visitButton" class="action-button" type="button">初次拜訪</button>
+            <button id="returnTaskButton" class="action-button" type="button">交回任務</button>
+        </nav>
+
+        <form id="passwordPanel" class="password-panel" aria-label="交回任務密碼">
+            <label class="password-label" for="passwordInput">輸入密碼</label>
+            <input id="passwordInput" class="password-input" type="text" autocomplete="off" inputmode="text">
+            <button id="passwordSubmit" class="password-submit" type="submit">確認</button>
+            <p id="passwordError" class="password-error" aria-live="assertive"></p>
+        </form>
+
+        <section id="dialogueWrap" class="dialogue-wrap" aria-label="角色對話">
+            <div id="speakerTag" class="speaker-tag"></div>
+            <div class="dialogue-box">
+                <div id="dialogueText" class="dialogue-text"></div>
+                <div class="dialogue-footer">
+                    <span id="progressText" class="progress"></span>
+                    <span id="nextIndicator" class="next-indicator" aria-hidden="true">▼</span>
+                </div>
+            </div>
+        </section>
+
+        <audio id="backgroundMusic" preload="auto" autoplay loop playsinline></audio>
+        <audio id="voiceAudio" preload="auto"></audio>
+    </main>
+
+    <script>
+        const DIALOGUE_CONFIG = {
+            characterName: "老師",
+            imageSrc: "assets/Teacher photo.png",
+            backgroundMusicSrc: "assets/forest bgm.m4a",
+            visit: {
+                buttonLabel: "初次拜訪",
+                characterName: "老師",
+                audioSrc: "assets/Teacher audio 1.ogg",
+                textSrc: "assets/Teacher text display 1.txt",
+                pages: [
+                    "我是村中的老師。遇到問題，不應該只靠感覺，而要靠知識分析。水變黑，很可能是地質變化造成的。有毒礦物可能從地底滲出，混入水源，所以村民才會生病。我需要一本書來查證地質資料。你們把書帶回來給我，我就可以整理出我的解決方法。"
+                ]
+            },
+            returnTask: {
+                buttonLabel: "交回任務",
+                password: "5998",
+                wrongPasswordMessage: "輸入錯誤",
+                characterName: "老師",
+                audioSrc: "assets/Teacher audio 2.ogg",
+                textSrc: "assets/Teacher text display 2.txt",
+                pages: [
+                    "很好，謝謝你們把書帶來。我翻查資料後，認為水源最需要的是過濾。我的方法是在河道安裝多層碳纖過濾網，把黑色雜質、有毒沉澱物和可疑礦物隔走。這就是我的關鍵解決道具：碳纖過濾網。只要水流經過它，看起來就會乾淨得多。"
+                ]
+            }
+        };
+
+        const TYPE_SPEED_MS = 34;
+        const WRONG_PASSWORD_RESET_MS = 1000;
+        const BACKGROUND_MUSIC_VOLUME = 1;
+        const BACKGROUND_MUSIC_DUCKED_VOLUME = 0.25;
+        const PREFERRED_PAGE_BREAK_CHARS = "。！？；，、：…,.!?;:";
+
+        const els = {
+            phoneShell: document.getElementById("phoneShell"),
+            sceneImage: document.getElementById("sceneImage"),
+            imageFallback: document.getElementById("imageFallback"),
+            actionMenu: document.getElementById("actionMenu"),
+            visitButton: document.getElementById("visitButton"),
+            returnTaskButton: document.getElementById("returnTaskButton"),
+            passwordPanel: document.getElementById("passwordPanel"),
+            passwordInput: document.getElementById("passwordInput"),
+            passwordError: document.getElementById("passwordError"),
+            dialogueWrap: document.getElementById("dialogueWrap"),
+            speakerTag: document.getElementById("speakerTag"),
+            dialogueText: document.getElementById("dialogueText"),
+            progressText: document.getElementById("progressText"),
+            nextIndicator: document.getElementById("nextIndicator"),
+            backgroundMusic: document.getElementById("backgroundMusic"),
+            voiceAudio: document.getElementById("voiceAudio")
+        };
+
+        const state = {
+            mode: "initial",
+            activeDialogue: null,
+            pageIndex: 0,
+            isTyping: false,
+            typeTimer: 0,
+            typedLength: 0
+        };
+
+        function init() {
+            els.sceneImage.src = DIALOGUE_CONFIG.imageSrc;
+            els.sceneImage.alt = DIALOGUE_CONFIG.characterName;
+            els.backgroundMusic.src = DIALOGUE_CONFIG.backgroundMusicSrc;
+            els.backgroundMusic.volume = BACKGROUND_MUSIC_VOLUME;
+            els.backgroundMusic.muted = false;
+            els.backgroundMusic.load();
+            els.visitButton.textContent = DIALOGUE_CONFIG.visit.buttonLabel;
+            els.returnTaskButton.textContent = DIALOGUE_CONFIG.returnTask.buttonLabel;
+            updateProgress();
+            loadDialogueText(DIALOGUE_CONFIG.visit);
+            loadDialogueText(DIALOGUE_CONFIG.returnTask);
+            startBackgroundMusicOnEntry();
+        }
+
+        function showActionMenu() {
+            if (state.mode !== "initial") return;
+
+            state.mode = "menu";
+            playBackgroundMusic();
+            els.actionMenu.classList.add("is-visible");
+        }
+
+        function showPasswordPanel() {
+            state.mode = "password";
+            els.actionMenu.classList.remove("is-visible");
+            els.passwordError.textContent = "";
+            els.passwordInput.value = "";
+            els.passwordPanel.classList.add("is-visible");
+            window.setTimeout(() => els.passwordInput.focus(), 0);
+        }
+
+        function startDialogue(dialogueConfig) {
+            state.mode = "dialogue";
+            state.activeDialogue = dialogueConfig;
+            state.pageIndex = 0;
+            state.typedLength = 0;
+            state.isTyping = false;
+            clearTimeout(state.typeTimer);
+
+            els.actionMenu.classList.remove("is-visible");
+            els.passwordPanel.classList.remove("is-visible");
+            duckBackgroundMusic();
+            playBackgroundMusic();
+            els.speakerTag.textContent = dialogueConfig.characterName || DIALOGUE_CONFIG.characterName;
+            els.voiceAudio.src = dialogueConfig.audioSrc;
+            els.voiceAudio.currentTime = 0;
+            els.dialogueWrap.classList.add("is-visible");
+            paginateDialogueForBox(dialogueConfig);
+            playVoiceOnce();
+            typeCurrentPage();
+        }
+
+        function playBackgroundMusic() {
+            if (!DIALOGUE_CONFIG.backgroundMusicSrc) return;
+
+            const playPromise = els.backgroundMusic.play();
+            if (playPromise && typeof playPromise.catch === "function") {
+                playPromise.catch((error) => {
+                    console.warn("Background music could not autoplay before interaction.", error);
+                });
+            }
+        }
+
+        async function loadDialogueText(dialogueConfig) {
+            if (!dialogueConfig.textSrc) return;
+
+            try {
+                const response = await fetch(dialogueConfig.textSrc, { cache: "no-store" });
+                if (!response.ok) return;
+
+                const pages = splitTextPages(await response.text());
+                if (pages.length > 0) {
+                    dialogueConfig.sourcePages = pages;
+                    dialogueConfig.pages = pages;
+                }
+            } catch (error) {
+                console.warn("Dialogue text file could not be loaded. Inline pages will be used.", error);
+            }
+        }
+
+        function splitTextPages(rawText) {
+            const normalizedText = rawText.replace(/\r\n/g, "\n").trim();
+            if (!normalizedText) return [];
+
+            const chunks = normalizedText.includes("\n---\n")
+                ? normalizedText.split(/\n\s*---\s*\n/g)
+                : normalizedText.split(/\n\s*\n/g);
+
+            return chunks.map((page) => page.trim()).filter(Boolean);
+        }
+
+        function getSourcePages(dialogueConfig) {
+            if (!dialogueConfig.sourcePages) {
+                dialogueConfig.sourcePages = dialogueConfig.pages.slice();
+            }
+
+            return dialogueConfig.sourcePages;
+        }
+
+        function paginateDialogueForBox(dialogueConfig) {
+            const sourcePages = getSourcePages(dialogueConfig);
+            const pages = sourcePages.flatMap((page) => paginateTextForBox(page));
+            dialogueConfig.pages = pages.length > 0 ? pages : sourcePages;
+            state.pageIndex = Math.max(0, Math.min(state.pageIndex, dialogueConfig.pages.length - 1));
+        }
+
+        function paginateTextForBox(text) {
+            const characters = Array.from(text.trim());
+            const pages = [];
+            let startIndex = 0;
+
+            while (startIndex < characters.length) {
+                const maxEndIndex = findMaxFittingTextEnd(characters, startIndex);
+                const endIndex = findNaturalBreak(characters, startIndex, maxEndIndex);
+                const page = characters.slice(startIndex, endIndex).join("").trim();
+
+                if (page) {
+                    pages.push(page);
+                }
+
+                startIndex = endIndex;
+            }
+
+            return pages;
+        }
+
+        function findMaxFittingTextEnd(characters, startIndex) {
+            let low = startIndex + 1;
+            let high = characters.length;
+            let best = low;
+
+            while (low <= high) {
+                const mid = Math.floor((low + high) / 2);
+                const candidate = characters.slice(startIndex, mid).join("").trim();
+
+                if (doesTextFitDialogueBox(candidate)) {
+                    best = mid;
+                    low = mid + 1;
+                } else {
+                    high = mid - 1;
+                }
+            }
+
+            return best;
+        }
+
+        function findNaturalBreak(characters, startIndex, maxEndIndex) {
+            const fitLength = maxEndIndex - startIndex;
+            const minBreakIndex = startIndex + Math.floor(fitLength * 0.6);
+
+            for (let index = maxEndIndex - 1; index >= minBreakIndex; index -= 1) {
+                if (PREFERRED_PAGE_BREAK_CHARS.includes(characters[index])) {
+                    return index + 1;
+                }
+            }
+
+            return maxEndIndex;
+        }
+
+        function doesTextFitDialogueBox(text) {
+            const previousText = els.dialogueText.textContent;
+            els.dialogueText.textContent = text || " ";
+            const fits = els.dialogueText.scrollHeight <= els.dialogueText.clientHeight + 1;
+            els.dialogueText.textContent = previousText;
+            return fits;
+        }
+
+        function startBackgroundMusicOnEntry() {
+            playBackgroundMusic();
+            window.addEventListener("load", playBackgroundMusic, { once: true });
+            window.addEventListener("pageshow", playBackgroundMusic, { once: true });
+            document.addEventListener("visibilitychange", () => {
+                if (!document.hidden && state.mode === "initial") {
+                    playBackgroundMusic();
+                }
+            });
+        }
+
+        function setBackgroundMusicVolume(volume) {
+            els.backgroundMusic.volume = volume;
+        }
+
+        function duckBackgroundMusic() {
+            setBackgroundMusicVolume(BACKGROUND_MUSIC_DUCKED_VOLUME);
+        }
+
+        function restoreBackgroundMusicVolume() {
+            setBackgroundMusicVolume(BACKGROUND_MUSIC_VOLUME);
+        }
+
+        function playVoiceOnce() {
+            if (!state.activeDialogue || !state.activeDialogue.audioSrc) {
+                restoreBackgroundMusicVolume();
+                return;
+            }
+
+            const playPromise = els.voiceAudio.play();
+            if (playPromise && typeof playPromise.catch === "function") {
+                playPromise.catch((error) => {
+                    restoreBackgroundMusicVolume();
+                    console.warn("Audio could not start. Check audioSrc and browser permissions.", error);
+                });
+            }
+        }
+
+        function typeCurrentPage() {
+            clearTimeout(state.typeTimer);
+
+            state.isTyping = true;
+            state.typedLength = 0;
+            els.dialogueText.textContent = "";
+            els.nextIndicator.classList.remove("is-visible");
+            updateProgress();
+            stepType();
+        }
+
+        function stepType() {
+            const fullText = getCurrentPageText();
+
+            if (state.typedLength >= fullText.length) {
+                finishTyping();
+                return;
+            }
+
+            state.typedLength += 1;
+            els.dialogueText.textContent = fullText.slice(0, state.typedLength);
+            state.typeTimer = window.setTimeout(stepType, TYPE_SPEED_MS);
+        }
+
+        function finishTyping() {
+            clearTimeout(state.typeTimer);
+            state.isTyping = false;
+            state.typedLength = getCurrentPageText().length;
+            els.dialogueText.textContent = getCurrentPageText();
+            els.nextIndicator.classList.add("is-visible");
+            updateProgress();
+        }
+
+        function goToNextPage() {
+            const pages = state.activeDialogue ? state.activeDialogue.pages : [];
+            const lastIndex = pages.length - 1;
+            if (state.pageIndex >= lastIndex) {
+                finishTyping();
+                return;
+            }
+
+            state.pageIndex += 1;
+            typeCurrentPage();
+        }
+
+        function handleAdvance() {
+            if (state.isTyping) {
+                finishTyping();
+                return;
+            }
+
+            goToNextPage();
+        }
+
+        function getCurrentPageText() {
+            const pages = state.activeDialogue ? state.activeDialogue.pages : [];
+            return pages[state.pageIndex] || "";
+        }
+
+        function updateProgress() {
+            const pages = state.activeDialogue ? state.activeDialogue.pages : [];
+            const total = Math.max(pages.length, 1);
+            const current = Math.min(state.pageIndex + 1, total);
+            els.progressText.textContent = `${current} / ${total}`;
+        }
+
+        function checkPassword() {
+            const inputValue = els.passwordInput.value.trim();
+            if (inputValue === DIALOGUE_CONFIG.returnTask.password) {
+                startDialogue(DIALOGUE_CONFIG.returnTask);
+                return;
+            }
+
+            els.passwordError.textContent = DIALOGUE_CONFIG.returnTask.wrongPasswordMessage;
+            window.setTimeout(resetToInitial, WRONG_PASSWORD_RESET_MS);
+        }
+
+        function resetToInitial() {
+            clearTimeout(state.typeTimer);
+            state.mode = "initial";
+            state.activeDialogue = null;
+            state.pageIndex = 0;
+            state.isTyping = false;
+            state.typedLength = 0;
+
+            els.actionMenu.classList.remove("is-visible");
+            els.passwordPanel.classList.remove("is-visible");
+            els.dialogueWrap.classList.remove("is-visible");
+            els.dialogueText.textContent = "";
+            els.nextIndicator.classList.remove("is-visible");
+            els.passwordError.textContent = "";
+            els.voiceAudio.pause();
+            els.voiceAudio.removeAttribute("src");
+            els.voiceAudio.load();
+            restoreBackgroundMusicVolume();
+            updateProgress();
+            playBackgroundMusic();
+        }
+
+        els.phoneShell.addEventListener("click", (event) => {
+            if (event.target.closest("button, input, form")) return;
+
+            if (state.mode === "initial") {
+                showActionMenu();
+                return;
+            }
+
+            if (state.mode === "dialogue") {
+                handleAdvance();
+            }
+        });
+
+        els.visitButton.addEventListener("click", (event) => {
+            event.stopPropagation();
+            startDialogue(DIALOGUE_CONFIG.visit);
+        });
+
+        els.returnTaskButton.addEventListener("click", (event) => {
+            event.stopPropagation();
+            showPasswordPanel();
+        });
+
+        els.passwordPanel.addEventListener("click", (event) => {
+            event.stopPropagation();
+        });
+
+        els.passwordPanel.addEventListener("submit", (event) => {
+            event.preventDefault();
+            checkPassword();
+        });
+
+        els.sceneImage.addEventListener("error", () => {
+            els.imageFallback.hidden = false;
+            els.sceneImage.style.display = "none";
+        });
+
+        els.voiceAudio.addEventListener("playing", duckBackgroundMusic);
+        els.voiceAudio.addEventListener("ended", restoreBackgroundMusicVolume);
+        els.voiceAudio.addEventListener("error", restoreBackgroundMusicVolume);
+
+        init();
+    </script>
+</body>
+</html>
